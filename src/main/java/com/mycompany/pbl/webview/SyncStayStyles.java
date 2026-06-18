@@ -165,6 +165,8 @@ public final class SyncStayStyles {
 
             .logo { font-size: 1.4rem; font-weight: 700; color: var(--primary); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; line-height: 1.3; }
             .logo-role { color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+            .logo-user { color: var(--secondary); font-weight: 600; font-size: 0.82rem; }
+            .logo-user::before { content: "·"; margin-right: 0.35rem; color: var(--muted); font-weight: 400; }
             .logo-page { color: var(--text); font-weight: 600; font-size: 0.95rem; }
             .logo-page::before { content: "·"; margin-right: 0.35rem; color: var(--muted); font-weight: 400; }
             .logo span { color: var(--muted); font-weight: 400; font-size: 0.85rem; }

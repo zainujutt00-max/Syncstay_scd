@@ -57,7 +57,9 @@ class AdminControllerMvcTest {
         s.setAssignedRoomId("R1");
         s.setHostelFeeDue(100);
 
-        when(appState.getBuildings()).thenReturn(List.of(b));
+        when(appState.getBuildingsForAdmin("boysadmin")).thenReturn(List.of(b));
+        when(appState.getHostelsAvailableForWardenRequest("boysadmin")).thenReturn(List.of());
+        when(appState.getPendingWardenHostelRequestsForWarden("boysadmin")).thenReturn(List.of());
         when(appState.getPendingStudentJoinRequests("boysadmin")).thenReturn(
                 List.of(new HostelJoinRequest("B1", "stu1", "boysadmin", "Boys", false)));
         when(appState.getStudentsForAdmin("boysadmin")).thenReturn(List.of(s));
@@ -81,6 +83,7 @@ class AdminControllerMvcTest {
         mockMvc.perform(get("/admin/students").session(session)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/payments").session(session)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/rooms").session(session)).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/hostel-requests").session(session)).andExpect(status().isOk());
     }
 
     @Test
@@ -91,7 +94,11 @@ class AdminControllerMvcTest {
         when(appState.blockStudentByWarden("boysadmin", "stu1")).thenReturn(true, false);
         when(appState.wardenUnblockStudent("boysadmin", "stu1")).thenReturn(true);
 
-mockMvc.perform(post("/admin/approve-join").session(session).param("requestId", "J1"))
+        when(appState.sendWardenHostelRequest("boysadmin", "B1")).thenReturn(true, false);
+        mockMvc.perform(post("/admin/hostel-request").session(session).param("buildingId", "B1"))
+                .andExpect(redirectedUrl("/admin/hostel-requests"));
+
+        mockMvc.perform(post("/admin/approve-join").session(session).param("requestId", "J1"))
                 .andExpect(redirectedUrl("/admin/requests"));
         mockMvc.perform(post("/admin/assign-room").session(session)
                         .param("studentId", "stu1").param("roomId", "R1"))

@@ -1,7 +1,8 @@
-target/classes
-target/test-classes
-target/surefire-reports
-.git
-.github
+target/
+.git/
+.github/
 *.md
-!README.md
+.idea/
+.vscode/
+*.iml
+terminals/

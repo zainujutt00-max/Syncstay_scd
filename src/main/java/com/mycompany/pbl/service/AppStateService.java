@@ -869,6 +869,154 @@ public Optional<SessionUser> login(String emailOrId, String password) {
         return true;
     }
 
+    private String wardenAccountKey(String adminIdOrEmail) {
+        AdminAccount admin = resolveAdmin(adminIdOrEmail);
+        if (admin == null) {
+            return adminIdOrEmail;
+        }
+        return admin.getEmail() != null ? admin.getEmail() : String.valueOf(admin.getAdminId());
+    }
+
+    public List<Building> getHostelsAvailableForWardenRequest(String adminId) {
+        AdminAccount admin = resolveAdmin(adminId);
+        if (admin == null || admin.isAccountBlocked()) {
+            return List.of();
+        }
+        String wardenKey = wardenAccountKey(adminId);
+        return buildings.stream()
+                .filter(b -> "approved".equalsIgnoreCase(b.getApprovalStatus()))
+                .filter(b -> b.getAssignedAdminId() == null || b.getAssignedAdminId().isBlank())
+                .filter(b -> adminCanManageHostelSide(admin, b.getHostelSide()))
+                .filter(b -> !hasPendingWardenHostelRequest(wardenKey, b.getBuildingId()))
+                .collect(Collectors.toList());
+    }
+
+    public List<HostelJoinRequest> getPendingWardenHostelRequestsForWarden(String adminId) {
+        String wardenKey = wardenAccountKey(adminId);
+        return joinRequests.stream()
+                .filter(j -> j.isAdminToOwner() && j.getStatus() == HostelJoinRequest.Status.PENDING)
+                .filter(j -> wardenKey.equals(j.getStudentId()))
+                .collect(Collectors.toList());
+    }
+
+    public List<HostelJoinRequest> getPendingWardenHostelRequestsForOwner(String ownerId) {
+        if (ownerId == null) {
+            return List.of();
+        }
+        return joinRequests.stream()
+                .filter(j -> j.isAdminToOwner() && j.getStatus() == HostelJoinRequest.Status.PENDING)
+                .filter(j -> {
+                    Building building = getBuilding(j.getBuildingId());
+                    return building != null && ownerId.equals(building.getOwnerId());
+                })
+                .collect(Collectors.toList());
+    }
+
+    private boolean hasPendingWardenHostelRequest(String wardenKey, String buildingId) {
+        return joinRequests.stream()
+                .anyMatch(j -> j.isAdminToOwner()
+                        && j.getStatus() == HostelJoinRequest.Status.PENDING
+                        && buildingId.equals(j.getBuildingId())
+                        && wardenKey.equals(j.getStudentId()));
+    }
+
+    public boolean sendWardenHostelRequest(String adminId, String buildingId) {
+        AdminAccount admin = resolveAdmin(adminId);
+        Building building = getBuilding(buildingId);
+        if (admin == null || admin.isAccountBlocked() || building == null) {
+            return false;
+        }
+        if (!"approved".equalsIgnoreCase(building.getApprovalStatus())) {
+            return false;
+        }
+        if (building.getAssignedAdminId() != null && !building.getAssignedAdminId().isBlank()) {
+            return false;
+        }
+        if (!adminCanManageHostelSide(admin, building.getHostelSide())) {
+            return false;
+        }
+        String wardenKey = wardenAccountKey(adminId);
+        if (hasPendingWardenHostelRequest(wardenKey, buildingId)) {
+            return false;
+        }
+        String ownerId = building.getOwnerId();
+        if (ownerId == null || ownerId.isBlank()) {
+            return false;
+        }
+        String side = normalizeHostelType(building.getHostelSide());
+        joinRequests.add(new HostelJoinRequest(buildingId, wardenKey, ownerId,
+                side != null ? side : admin.getHostelSide(), true));
+        persistJoinRequests();
+        String wardenName = admin.getDisplayName() != null ? admin.getDisplayName() : wardenKey;
+        notifyUser(ownerId, wardenName + " requested to manage " + building.getBuildingName() + ".",
+                AppNotification.Type.REQUEST);
+        return true;
+    }
+
+    public boolean ownerCanHandleWardenHostelRequest(String ownerId, String requestId) {
+        if (ownerId == null || requestId == null) {
+            return false;
+        }
+        HostelJoinRequest req = joinRequests.stream()
+                .filter(j -> requestId.equals(j.getRequestId()))
+                .findFirst()
+                .orElse(null);
+        if (req == null || !req.isAdminToOwner() || req.getStatus() != HostelJoinRequest.Status.PENDING) {
+            return false;
+        }
+        Building building = getBuilding(req.getBuildingId());
+        return building != null && ownerId.equals(building.getOwnerId());
+    }
+
+    public boolean approveWardenHostelRequest(String requestId) {
+        HostelJoinRequest req = joinRequests.stream()
+                .filter(j -> requestId.equals(j.getRequestId()))
+                .findFirst()
+                .orElse(null);
+        if (req == null || !req.isAdminToOwner() || req.getStatus() != HostelJoinRequest.Status.PENDING) {
+            return false;
+        }
+        Building building = getBuilding(req.getBuildingId());
+        if (building == null || (building.getAssignedAdminId() != null && !building.getAssignedAdminId().isBlank())) {
+            return false;
+        }
+        if (!assignAdminToBuilding(req.getBuildingId(), req.getStudentId(), building.getHostelSide())) {
+            return false;
+        }
+        req.setStatus(HostelJoinRequest.Status.BOOKED);
+        for (HostelJoinRequest other : joinRequests) {
+            if (other.isAdminToOwner()
+                    && other.getStatus() == HostelJoinRequest.Status.PENDING
+                    && req.getBuildingId().equals(other.getBuildingId())
+                    && !req.getRequestId().equals(other.getRequestId())) {
+                other.setStatus(HostelJoinRequest.Status.REJECTED);
+                notifyUser(other.getStudentId(), "Another warden was assigned to "
+                        + building.getBuildingName() + ".", AppNotification.Type.INFO);
+            }
+        }
+        persistJoinRequests();
+        notifyUser(req.getStudentId(), "Your request to manage " + building.getBuildingName()
+                + " was approved.", AppNotification.Type.INFO);
+        return true;
+    }
+
+    public boolean rejectWardenHostelRequest(String requestId) {
+        HostelJoinRequest req = joinRequests.stream()
+                .filter(j -> requestId.equals(j.getRequestId()))
+                .findFirst()
+                .orElse(null);
+        if (req == null || !req.isAdminToOwner() || req.getStatus() != HostelJoinRequest.Status.PENDING) {
+            return false;
+        }
+        req.setStatus(HostelJoinRequest.Status.REJECTED);
+        persistJoinRequests();
+        Building building = getBuilding(req.getBuildingId());
+        String hostelName = building != null ? building.getBuildingName() : req.getBuildingId();
+        notifyUser(req.getStudentId(), "Your request to manage " + hostelName + " was rejected.",
+                AppNotification.Type.INFO);
+        return true;
+    }
+
     public List<Building> getHostelsForStudent(Student student) {
         if (student == null) {
             return List.of();

@@ -2,6 +2,8 @@ package com.mycompany.pbl.webview;
 
 import java.util.Map;
 
+import com.mycompany.pbl.model.SessionUser;
+
 public final class PageLayout {
     public static final String PROJECT_NAME = "SyncStay";
     public static final String STUDENT_PORTAL = "Student Portal";
@@ -13,10 +15,38 @@ public final class PageLayout {
     }
 
     public static String brandLogo(String roleLabel, String pageTitle) {
+        return brandLogo(roleLabel, pageTitle, null);
+    }
+
+    public static String brandLogo(String roleLabel, String pageTitle, Map<String, ?> model) {
         String page = pageTitle == null || pageTitle.isBlank()
                 ? ""
                 : "<span class=\"logo-page\">" + Html.esc(pageTitle) + "</span>";
-        return PROJECT_NAME + " <span class=\"logo-role\">" + Html.esc(roleLabel) + "</span>" + page;
+        return PROJECT_NAME + " <span class=\"logo-role\">" + Html.esc(roleLabel) + "</span>"
+                + userNameBadge(model)
+                + page;
+    }
+
+    private static String userNameBadge(Map<String, ?> model) {
+        String name = displayNameFromModel(model);
+        if (name == null || name.isBlank()) {
+            return "";
+        }
+        return "<span class=\"logo-user\">" + Html.esc(name) + "</span>";
+    }
+
+    static String displayNameFromModel(Map<String, ?> model) {
+        if (model == null) {
+            return null;
+        }
+        Object userObj = model.get("user");
+        if (!(userObj instanceof SessionUser user)) {
+            return null;
+        }
+        if (user.getDisplayName() != null && !user.getDisplayName().isBlank()) {
+            return user.getDisplayName();
+        }
+        return user.getEmail();
     }
 
     public static String page(Map<String, ?> model, String title, String body) {
@@ -116,30 +146,30 @@ public final class PageLayout {
         if (logout) {
             actions += "<a href=\"/logout\" class=\"btn btn-secondary\">Logout</a>";
         }
-        return roleHeader(roleLabel, pageTitle, actions);
+        return roleHeader(model, roleLabel, pageTitle, actions);
     }
 
     public static String studentHeader(Map<String, ?> model, String pageTitle) {
         String actions = themeToggle(model)
                 + "<a href=\"/student/notifications\" class=\"btn btn-secondary\">Alerts</a>"
                 + "<a href=\"/logout\" class=\"btn btn-secondary\">Logout</a>";
-        return roleHeader(STUDENT_PORTAL, pageTitle, actions);
+        return roleHeader(model, STUDENT_PORTAL, pageTitle, actions);
     }
 
     public static String wardenHeader(Map<String, ?> model, String pageTitle) {
         String actions = themeToggle(model)
                 + "<a href=\"/admin/dashboard\" class=\"btn btn-secondary\">Dashboard</a>"
                 + "<a href=\"/logout\" class=\"btn btn-secondary\">Logout</a>";
-        return roleHeader(WARDEN_PORTAL, pageTitle, actions);
+        return roleHeader(model, WARDEN_PORTAL, pageTitle, actions);
     }
 
-    private static String roleHeader(String roleLabel, String pageTitle, String actions) {
+    private static String roleHeader(Map<String, ?> model, String roleLabel, String pageTitle, String actions) {
         return """
                 <header class="app-header">
                   <div class="logo">%s</div>
                   <div class="header-actions">%s</div>
                 </header>
-                """.formatted(brandLogo(roleLabel, pageTitle), actions);
+                """.formatted(brandLogo(roleLabel, pageTitle, model), actions);
     }
 
     public static String superAdminNav(String activeTab) {
@@ -194,7 +224,7 @@ public final class PageLayout {
         String actions = "<a href=\"/owner/hostels/add\" class=\"btn btn-primary\">+ Add Hostel</a>"
                 + themeToggle(model)
                 + "<a href=\"/logout\" class=\"btn btn-secondary\">Logout</a>";
-        return roleHeader(OWNER_PORTAL, pageTitle, actions);
+        return roleHeader(model, OWNER_PORTAL, pageTitle, actions);
     }
 
     public static String ownerShell(Map<String, ?> model, String pageTitle, String headerPage,

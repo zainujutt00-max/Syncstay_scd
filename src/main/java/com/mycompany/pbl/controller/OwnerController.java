@@ -14,6 +14,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.mycompany.pbl.Building;
 import com.mycompany.pbl.config.WebConfig;
+import com.mycompany.pbl.model.HostelJoinRequest;
 import com.mycompany.pbl.model.OsmPlace;
 import com.mycompany.pbl.utility.HostelLayoutUtils;
 import com.mycompany.pbl.model.SessionUser;
@@ -79,6 +80,18 @@ public class OwnerController {
             return "redirect:/login";
         }
         addOwnerContext(user, model);
+        List<HostelJoinRequest> wardenRequests = appState.getPendingWardenHostelRequestsForOwner(user.getUserId());
+        model.addAttribute("pendingWardenRequests", wardenRequests);
+        Map<String, String> wardenNames = new HashMap<>();
+        for (HostelJoinRequest req : wardenRequests) {
+            com.mycompany.pbl.model.AdminAccount admin = appState.findAdminByEmail(req.getStudentId());
+            if (admin == null) {
+                admin = appState.findAdminById(req.getStudentId());
+            }
+            wardenNames.put(req.getRequestId(),
+                    admin != null && admin.getDisplayName() != null ? admin.getDisplayName() : req.getStudentId());
+        }
+        model.addAttribute("wardenNames", wardenNames);
         addHostelReviewContext(model, appState.getBuildingsForOwner(user.getUserId()));
         return "owner/hostels";
     }
@@ -172,5 +185,45 @@ public class OwnerController {
         }
         redirect.addFlashAttribute("message", "Hostel registration request submitted to platform admin.");
         return "redirect:/owner/requests";
+    }
+
+    @PostMapping("/approve-warden-request")
+    public String approveWardenRequest(@RequestParam String requestId,
+                                       HttpSession session,
+                                       RedirectAttributes redirect) {
+        SessionUser owner = requireOwner(session);
+        if (owner == null) {
+            return "redirect:/login";
+        }
+        if (!appState.ownerCanHandleWardenHostelRequest(owner.getUserId(), requestId)) {
+            redirect.addFlashAttribute("error", "You cannot approve this warden request.");
+            return "redirect:/owner/hostels";
+        }
+        if (appState.approveWardenHostelRequest(requestId)) {
+            redirect.addFlashAttribute("message", "Warden assigned to hostel.");
+        } else {
+            redirect.addFlashAttribute("error", "Could not approve — hostel may already have a warden.");
+        }
+        return "redirect:/owner/hostels";
+    }
+
+    @PostMapping("/reject-warden-request")
+    public String rejectWardenRequest(@RequestParam String requestId,
+                                      HttpSession session,
+                                      RedirectAttributes redirect) {
+        SessionUser owner = requireOwner(session);
+        if (owner == null) {
+            return "redirect:/login";
+        }
+        if (!appState.ownerCanHandleWardenHostelRequest(owner.getUserId(), requestId)) {
+            redirect.addFlashAttribute("error", "You cannot reject this warden request.");
+            return "redirect:/owner/hostels";
+        }
+        if (appState.rejectWardenHostelRequest(requestId)) {
+            redirect.addFlashAttribute("message", "Warden request rejected.");
+        } else {
+            redirect.addFlashAttribute("error", "Could not reject this request.");
+        }
+        return "redirect:/owner/hostels";
     }
 }

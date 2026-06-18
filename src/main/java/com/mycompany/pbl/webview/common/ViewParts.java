@@ -65,9 +65,11 @@ public final class ViewParts {
                   %s
                   %s
                   %s
+                  %s
                 </nav>
                 """.formatted(
                 adminTab("/admin/dashboard", "overview", activeTab, "Overview"),
+                adminTab("/admin/hostel-requests", "hostel-requests", activeTab, "Get Hostel"),
                 adminTab("/admin/requests", "requests", activeTab, "Requests"),
                 adminTab("/admin/rooms", "rooms", activeTab, "Rooms"),
                 adminTab("/admin/students", "students", activeTab, "Students"),

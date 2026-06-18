@@ -6,6 +6,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 import com.mycompany.pbl.Building;
+import com.mycompany.pbl.model.HostelJoinRequest;
 import com.mycompany.pbl.webview.AbstractJavaPageView;
 import com.mycompany.pbl.webview.Html;
 import com.mycompany.pbl.webview.PageLayout;
@@ -21,6 +22,8 @@ public class OwnerHostelsPageView extends AbstractJavaPageView {
     @Override
     protected String buildHtml(Map<String, ?> model, HttpServletRequest request) {
         List<Building> buildings = Html.model(model, "buildings");
+        List<HostelJoinRequest> pendingWardenRequests = Html.model(model, "pendingWardenRequests");
+        java.util.Map<String, String> wardenNames = Html.model(model, "wardenNames");
 
         StringBuilder content = new StringBuilder();
         content.append(PageLayout.alerts(model));
@@ -35,7 +38,7 @@ public class OwnerHostelsPageView extends AbstractJavaPageView {
             for (Building b : buildings) {
                 int count = hostelReviewCounts != null && b.getBuildingId() != null
                         ? hostelReviewCounts.getOrDefault(b.getBuildingId(), 0) : 0;
-                content.append(OwnerViewParts.buildingCard(b));
+                content.append(OwnerViewParts.buildingCard(b, pendingWardenRequests, wardenNames));
                 if (count > 0) {
                     content.append("<p style=\"margin:-0.5rem 0 1rem 0.5rem;font-size:0.85rem;color:var(--muted)\">")
                             .append("<a href=\"/owner/dashboard\">View reviews on Dashboard</a></p>");

@@ -31,7 +31,8 @@ public class AdminDashboardPageView extends AbstractJavaPageView {
 
         StringBuilder hostels = new StringBuilder();
         if (Html.isEmpty(buildings)) {
-            hostels.append("<p>No hostel assigned yet. Contact the platform admin or hostel owner.</p>");
+            hostels.append("<p>No hostel assigned yet.</p>");
+            hostels.append("<p><a href=\"/admin/hostel-requests\" class=\"btn btn-primary\">Request a hostel from owner</a></p>");
         } else {
             for (Building b : buildings) {
                 double avg = hostelAvgRatings != null && b.getBuildingId() != null

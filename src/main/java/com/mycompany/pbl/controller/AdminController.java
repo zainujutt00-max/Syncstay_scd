@@ -52,6 +52,46 @@ public class AdminController {
         return "admin/dashboard";
     }
 
+    @GetMapping("/hostel-requests")
+    public String hostelRequests(HttpSession session, Model model) {
+        SessionUser user = admin(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
+        model.addAttribute("user", user);
+        List<Building> available = appState.getHostelsAvailableForWardenRequest(user.getUserId());
+        model.addAttribute("availableHostels", available);
+        List<HostelJoinRequest> pending = appState.getPendingWardenHostelRequestsForWarden(user.getUserId());
+        model.addAttribute("pendingWardenRequests", pending);
+        Map<String, String> buildingNames = new HashMap<>();
+        for (HostelJoinRequest req : pending) {
+            Building b = appState.getBuilding(req.getBuildingId());
+            buildingNames.put(req.getBuildingId(),
+                    b != null ? b.getBuildingName() : req.getBuildingId());
+        }
+        for (Building b : available) {
+            buildingNames.put(b.getBuildingId(), b.getBuildingName());
+        }
+        model.addAttribute("buildingNames", buildingNames);
+        return "admin/hostel-requests";
+    }
+
+    @PostMapping("/hostel-request")
+    public String sendHostelRequest(@RequestParam String buildingId,
+                                    HttpSession session,
+                                    RedirectAttributes redirect) {
+        SessionUser user = admin(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
+        if (appState.sendWardenHostelRequest(user.getUserId(), buildingId)) {
+            redirect.addFlashAttribute("message", "Hostel assignment request sent to the owner.");
+        } else {
+            redirect.addFlashAttribute("error", "Could not send request — hostel may already be assigned or you already requested it.");
+        }
+        return "redirect:/admin/hostel-requests";
+    }
+
     private void addHostelReviewContext(Model model, List<Building> buildings) {
         if (buildings == null || buildings.isEmpty()) {
             return;
