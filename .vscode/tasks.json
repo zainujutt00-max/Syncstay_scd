@@ -1,0 +1,100 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "compile-pbl",
+			"type": "shell",
+			"command": "mvn",
+			"args": [
+				"-q",
+				"-DskipTests",
+				"compile"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "build"
+		},
+		{
+			"label": "find-java",
+			"type": "shell",
+			"command": "which",
+			"args": [
+				"java"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "compile-pbl-java-home",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"-lc",
+				"export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 && export PATH=\"$JAVA_HOME/bin:$PATH\" && mvn -q -DskipTests compile"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "build"
+		},
+		{
+			"label": "compile-pbl-env",
+			"type": "shell",
+			"command": "env",
+			"args": [
+				"JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64",
+				"PATH=/usr/lib/jvm/java-25-openjdk-amd64/bin:${env:PATH}",
+				"mvn",
+				"-q",
+				"-DskipTests",
+				"compile"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "compile-pbl-env-2",
+			"type": "shell",
+			"command": "env",
+			"args": [
+				"JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64",
+				"PATH=/usr/lib/jvm/java-25-openjdk-amd64/bin:${env:PATH}",
+				"mvn",
+				"-q",
+				"-DskipTests",
+				"compile"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "test-compile-pbl",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"-lc",
+				"export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 && export PATH=\"$JAVA_HOME/bin:$PATH\" && mvn -q -DskipTests test-compile"
+			],
+			"isBackground": false,
+			"group": "build"
+		},
+		{
+			"label": "run-webapp",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"-lc",
+				"export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 && export PATH=\"$JAVA_HOME/bin:$PATH\" && mvn -q spring-boot:run"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

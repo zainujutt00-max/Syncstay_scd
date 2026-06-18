@@ -1,0 +1,11 @@
+target/
+.idea/
+*.iml
+*.log
+hs_err_pid*.log
+
+# H2 database files (persist locally, do not commit)
+data/*.mv.db
+data/*.trace.db
+data/*.lock.db
+data/syncstay.*
