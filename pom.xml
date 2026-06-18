@@ -99,7 +99,6 @@
                         <include>com/mycompany/pbl/RoommateMatchingEngine</include>
                         <include>com/mycompany/pbl/RoommateRequest</include>
                         <include>com/mycompany/pbl/SkillRequest</include>
-                        <include>com/mycompany/pbl/BuildingTransferRequest</include>
                         <include>com/mycompany/pbl/SyncStayApplication</include>
                     </includes>
                 </configuration>

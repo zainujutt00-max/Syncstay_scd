@@ -1,4 +1,4 @@
-# SCD Web App — Spring Boot JAR in OpenJDK 17 (no database container)
+# SyncStay — Spring Boot JAR (Java 21)
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
