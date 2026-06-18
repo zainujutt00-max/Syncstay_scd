@@ -45,3 +45,4 @@ No local `data/` folder or file database is created.
 ```bash
 mvn exec:java -Dexec.mainClass="com.mycompany.pbl.SyncStayApp"
 ```
+# Syncstay_scd
